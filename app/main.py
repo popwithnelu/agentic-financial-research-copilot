@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
 from .agent import ResearchAgent
@@ -35,3 +35,18 @@ def research(req: ResearchRequest):
 @app.post("/compare")
 def compare(req: CompareRequest):
     return agent.compare(req.tickers)
+
+@app.get("/screen")
+def screen(metric: str = "revenue_growth_pct", descending: bool = True,
+           limit: int | None = Query(default=None, ge=1)):
+    try:
+        return agent.screen(metric=metric, descending=descending, limit=limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+
+
+
+
+
