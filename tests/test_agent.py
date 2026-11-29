@@ -50,3 +50,41 @@ def test_api_tickers_and_compare():
     resp = client.post("/compare", json={"tickers": ["ACME", "GLOBEX"]})
     assert resp.status_code == 200
     assert resp.json()["summary"]["highest_revenue_growth"] == "ACME"
+
+def test_agent_screen_ranks_by_metric():
+    agent = ResearchAgent()
+    by_growth = agent.screen()
+    assert [r["ticker"] for r in by_growth["ranked"]] == ["INITECH", "ACME", "GLOBEX"]
+    by_pe_low_first = agent.screen(metric="pe_ratio", descending=False)
+    assert [r["ticker"] for r in by_pe_low_first["ranked"]] == ["GLOBEX", "ACME", "INITECH"]
+    assert [r["ticker"] for r in agent.screen(limit=1)["ranked"]] == ["INITECH"]
+    try:
+        agent.screen(metric="market_cap")
+        raise AssertionError("expected ValueError for unknown metric")
+    except ValueError:
+        pass
+
+
+def test_api_screen_and_bad_metric():
+    client = TestClient(app)
+    resp = client.get("/screen", params={"metric": "eps"})
+    assert resp.status_code == 200
+    assert resp.json()["ranked"][0]["ticker"] == "ACME"
+    assert client.get("/screen", params={"metric": "nope"}).status_code == 400
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
