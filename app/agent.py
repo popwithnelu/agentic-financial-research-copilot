@@ -60,3 +60,38 @@ class ResearchAgent:
                 "highest_price": max(known, key=lambda r: r["price"])["ticker"],
             }
         return {"tickers": rows, "summary": summary}
+
+    def screen(self, metric: str = "revenue_growth_pct", descending: bool = True,
+               limit: int | None = None) -> dict:
+        """Rank all known tickers by one market metric.
+
+        A simple stock screen: sort every ticker in the mock universe by
+        ``metric`` (price, pe_ratio, revenue_growth_pct, or eps) so a
+        researcher can quickly see leaders and laggards without fetching
+        each ticker one by one. Raises ValueError for an unknown metric.
+        """
+        from .tools import MOCK_MARKET_DATA
+
+        allowed = {"price", "pe_ratio", "revenue_growth_pct", "eps"}
+        if metric not in allowed:
+            raise ValueError(f"unknown metric {metric!r}; choose from {sorted(allowed)}")
+        rows = [self.market.run(t) for t in sorted(MOCK_MARKET_DATA)]
+        ranked = sorted(rows, key=lambda r: r[metric], reverse=descending)
+        if limit is not None:
+            ranked = ranked[:limit]
+        return {"metric": metric, "descending": descending, "ranked": ranked}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
