@@ -16,7 +16,7 @@ question -> ResearchAgent.plan() -> DocumentSearchTool (RAG over sample docs)
 - `app/tools.py` — tools with a uniform `run()` interface
 - `app/documents.py` — keyword-overlap retrieval over `data/sample_docs.json`
 - `app/llm.py` — OpenAI/Claude wrappers; falls back to a deterministic mock model offline
-- `app/main.py` — FastAPI service (`/health`, `/research`, `/tickers`, `/compare`, `/screen`)
+- `app/main.py` — FastAPI service (`/health`, `/research`, `/tickers`, `/ticker/{ticker}`, `/compare`, `/screen`)
 
 ## Tech stack
 Python, FastAPI, Pydantic; OpenAI API / Claude API (optional, live mode only).
@@ -34,6 +34,9 @@ curl -X POST localhost:8000/research -H 'Content-Type: application/json' \
 curl localhost:8000/tickers
 curl -X POST localhost:8000/compare -H 'Content-Type: application/json' \
   -d '{"tickers": ["ACME", "GLOBEX", "INITECH"]}'
+
+# Single-ticker profile with derived valuation metrics (earnings yield, PEG ratio, label):
+curl localhost:8000/ticker/ACME
 
 # Screen / rank all tickers by a metric (price, pe_ratio, revenue_growth_pct, eps):
 curl 'localhost:8000/screen?metric=revenue_growth_pct'
