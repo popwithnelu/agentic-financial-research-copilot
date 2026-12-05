@@ -51,6 +51,7 @@ def test_api_tickers_and_compare():
     assert resp.status_code == 200
     assert resp.json()["summary"]["highest_revenue_growth"] == "ACME"
 
+
 def test_agent_screen_ranks_by_metric():
     agent = ResearchAgent()
     by_growth = agent.screen()
@@ -65,13 +66,39 @@ def test_agent_screen_ranks_by_metric():
         pass
 
 
+def test_agent_profile_derived_metrics():
+    profile = ResearchAgent().profile("globex")
+    assert profile["ticker"] == "GLOBEX"
+    # Earnings yield = 100 * EPS / price = 100 * 4.06 / 64.20; PEG = 15.8 / 6.1.
+    assert profile["earnings_yield_pct"] == 6.32
+    assert profile["peg_ratio"] == 2.59
+    assert profile["valuation_label"] == "expensive relative to growth"
+    # ACME: PEG = 24.1 / 12.5 = 1.93 -> fairly valued.
+    assert ResearchAgent().profile("ACME")["valuation_label"] == (
+        "fairly valued relative to growth"
+    )
+    try:
+        ResearchAgent().profile("NOPE")
+        raise AssertionError("expected ValueError for unknown ticker")
+    except ValueError:
+        pass
+
+
+def test_api_ticker_profile_and_unknown():
+    client = TestClient(app)
+    resp = client.get("/ticker/INITECH")
+    assert resp.status_code == 200
+    # INITECH: PEG = 31.4 / 18.9 = 1.66 -> fairly valued.
+    assert resp.json()["peg_ratio"] == 1.66
+    assert client.get("/ticker/NOPE").status_code == 404
+
+
 def test_api_screen_and_bad_metric():
     client = TestClient(app)
     resp = client.get("/screen", params={"metric": "eps"})
     assert resp.status_code == 200
     assert resp.json()["ranked"][0]["ticker"] == "ACME"
     assert client.get("/screen", params={"metric": "nope"}).status_code == 400
-
 
 
 
