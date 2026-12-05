@@ -107,3 +107,18 @@ class ResearchAgent:
         if limit is not None:
             ranked = ranked[:limit]
         return {"metric": metric, "descending": descending, "ranked": ranked}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
