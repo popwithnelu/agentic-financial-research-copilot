@@ -61,6 +61,33 @@ class ResearchAgent:
             }
         return {"tickers": rows, "summary": summary}
 
+    def profile(self, ticker: str) -> dict:
+        """Build a single-ticker profile with derived valuation metrics.
+
+        On top of the raw market data, adds two metrics a researcher
+        normally computes by hand: earnings yield (EPS / price, as a
+        percentage — the inverse of P/E) and the PEG ratio (P/E divided
+        by revenue growth), plus a simple valuation label based on PEG.
+        Raises ValueError for an unknown ticker.
+        """
+        row = self.market.run(ticker)
+        if "error" in row:
+            raise ValueError(f"unknown ticker {ticker.upper()!r}")
+        earnings_yield_pct = round(100.0 * row["eps"] / row["price"], 2)
+        peg_ratio = round(row["pe_ratio"] / row["revenue_growth_pct"], 2)
+        if peg_ratio < 1.0:
+            label = "undervalued relative to growth"
+        elif peg_ratio <= 2.0:
+            label = "fairly valued relative to growth"
+        else:
+            label = "expensive relative to growth"
+        return {
+            **row,
+            "earnings_yield_pct": earnings_yield_pct,
+            "peg_ratio": peg_ratio,
+            "valuation_label": label,
+        }
+
     def screen(self, metric: str = "revenue_growth_pct", descending: bool = True,
                limit: int | None = None) -> dict:
         """Rank all known tickers by one market metric.
@@ -80,18 +107,3 @@ class ResearchAgent:
         if limit is not None:
             ranked = ranked[:limit]
         return {"metric": metric, "descending": descending, "ranked": ranked}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
