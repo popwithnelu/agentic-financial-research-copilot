@@ -51,7 +51,6 @@ def test_api_tickers_and_compare():
     assert resp.status_code == 200
     assert resp.json()["summary"]["highest_revenue_growth"] == "ACME"
 
-
 def test_agent_screen_ranks_by_metric():
     agent = ResearchAgent()
     by_growth = agent.screen()
@@ -99,6 +98,7 @@ def test_api_screen_and_bad_metric():
     assert resp.status_code == 200
     assert resp.json()["ranked"][0]["ticker"] == "ACME"
     assert client.get("/screen", params={"metric": "nope"}).status_code == 400
+    
 
 
 
