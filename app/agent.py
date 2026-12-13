@@ -108,17 +108,43 @@ class ResearchAgent:
             ranked = ranked[:limit]
         return {"metric": metric, "descending": descending, "ranked": ranked}
 
+    def portfolio(self, holdings: list[dict]) -> dict:
+        """Summarize a portfolio of ticker holdings.
 
+        Each holding is ``{"ticker": ..., "shares": ...}``; repeat tickers
+        are merged into one position. Returns every position's value and
+        weight, the total value, and value-weighted P/E and revenue growth
+        so a researcher can judge the whole basket, not just single names.
+        Raises ValueError for an empty portfolio, an unknown ticker, or a
+        non-positive share count.
+        """
+        if not holdings:
+            raise ValueError("holdings must not be empty")
+        shares_by_ticker: dict[str, float] = {}
+        for holding in holdings:
+            ticker = str(holding["ticker"]).upper()
+            shares = float(holding["shares"])
+            if shares <= 0:
+                raise ValueError(f"shares for {ticker!r} must be positive")
+            if "error" in self.market.run(ticker):
+                raise ValueError(f"unknown ticker {ticker!r}")
+            shares_by_ticker[ticker] = shares_by_ticker.get(ticker, 0.0) + shares
+        positions = []
+        for ticker in sorted(shares_by_ticker):
+            row = self.market.run(ticker)
+            shares = shares_by_ticker[ticker]
+            positions.append({**row, "shares": shares,
+                              "value": round(row["price"] * shares, 2)})
+        total = round(sum(p["value"] for p in positions), 2)
+        for position in positions:
+            position["weight_pct"] = round(100.0 * position["value"] / total, 2)
 
+        def weighted(metric: str) -> float:
+            return round(sum(p["value"] * p[metric] for p in positions) / total, 2)
 
-
-
-
-
-
-
-
-
-
-
-
+        return {
+            "positions": positions,
+            "total_value": total,
+            "weighted_pe_ratio": weighted("pe_ratio"),
+            "weighted_revenue_growth_pct": weighted("revenue_growth_pct"),
+        }
