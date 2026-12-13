@@ -51,6 +51,7 @@ def test_api_tickers_and_compare():
     assert resp.status_code == 200
     assert resp.json()["summary"]["highest_revenue_growth"] == "ACME"
 
+
 def test_agent_screen_ranks_by_metric():
     agent = ResearchAgent()
     by_growth = agent.screen()
@@ -98,20 +99,37 @@ def test_api_screen_and_bad_metric():
     assert resp.status_code == 200
     assert resp.json()["ranked"][0]["ticker"] == "ACME"
     assert client.get("/screen", params={"metric": "nope"}).status_code == 400
-    
 
 
+def test_agent_portfolio_weights_and_weighted_metrics():
+    agent = ResearchAgent()
+    # Repeat tickers merge: 6 + 4 ACME shares = 10, plus 10 GLOBEX.
+    result = agent.portfolio([
+        {"ticker": "acme", "shares": 6},
+        {"ticker": "GLOBEX", "shares": 10},
+        {"ticker": "ACME", "shares": 4},
+    ])
+    # ACME 10 x 182.40 = 1824.00; GLOBEX 10 x 64.20 = 642.00; total 2466.00.
+    assert result["total_value"] == 2466.00
+    assert [(p["ticker"], p["shares"], p["weight_pct"]) for p in result["positions"]] == [
+        ("ACME", 10.0, 73.97),
+        ("GLOBEX", 10.0, 26.03),
+    ]
+    assert result["weighted_pe_ratio"] == 21.94
+    assert result["weighted_revenue_growth_pct"] == 10.83
+    for bad in ([], [{"ticker": "NOPE", "shares": 1}], [{"ticker": "ACME", "shares": 0}]):
+        try:
+            agent.portfolio(bad)
+            raise AssertionError("expected ValueError")
+        except ValueError:
+            pass
 
 
-
-
-
-
-
-
-
-
-
-
-
-
+def test_api_portfolio_and_bad_holding():
+    client = TestClient(app)
+    resp = client.post("/portfolio", json={"holdings": [{"ticker": "ACME", "shares": 2}]})
+    assert resp.status_code == 200
+    assert resp.json()["total_value"] == 364.80
+    assert resp.json()["positions"][0]["weight_pct"] == 100.0
+    bad = client.post("/portfolio", json={"holdings": [{"ticker": "NOPE", "shares": 1}]})
+    assert bad.status_code == 400
