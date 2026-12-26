@@ -101,6 +101,24 @@ def test_api_screen_and_bad_metric():
     assert client.get("/screen", params={"metric": "nope"}).status_code == 400
 
 
+def test_valuation_ranking_orders_by_peg():
+    result = ResearchAgent().valuation_ranking()
+    assert result["ranked_by"] == "peg_ratio"
+    # PEG: INITECH 31.4/18.9=1.66, ACME 24.1/12.5=1.93, GLOBEX 15.8/6.1=2.59.
+    assert [(r["ticker"], r["peg_ratio"]) for r in result["ranked"]] == [
+        ("INITECH", 1.66),
+        ("ACME", 1.93),
+        ("GLOBEX", 2.59),
+    ]
+    assert result["ranked"][0]["valuation_label"] == (
+        "fairly valued relative to growth"
+    )
+    client = TestClient(app)
+    resp = client.get("/valuation-ranking")
+    assert resp.status_code == 200
+    assert resp.json()["ranked"][0]["ticker"] == "INITECH"
+
+
 def test_agent_portfolio_weights_and_weighted_metrics():
     agent = ResearchAgent()
     # Repeat tickers merge: 6 + 4 ACME shares = 10, plus 10 GLOBEX.
