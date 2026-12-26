@@ -54,6 +54,11 @@ def compare(req: CompareRequest):
     return agent.compare(req.tickers)
 
 
+@app.get("/valuation-ranking")
+def valuation_ranking():
+    return agent.valuation_ranking()
+
+
 @app.get("/screen")
 def screen(metric: str = "revenue_growth_pct", descending: bool = True,
            limit: int | None = Query(default=None, ge=1)):

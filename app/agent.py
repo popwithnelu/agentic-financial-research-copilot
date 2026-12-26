@@ -88,6 +88,22 @@ class ResearchAgent:
             "valuation_label": label,
         }
 
+    def valuation_ranking(self) -> dict:
+        """Rank every ticker by PEG ratio, cheapest relative to growth first.
+
+        Reuses profile() so the ranking carries the same derived metrics
+        (earnings yield, PEG, valuation label) a single-ticker lookup
+        returns — one call answers "which name is cheapest for its
+        growth?" across the whole universe.
+        """
+        from .tools import MOCK_MARKET_DATA
+
+        ranked = sorted(
+            (self.profile(t) for t in MOCK_MARKET_DATA),
+            key=lambda r: r["peg_ratio"],
+        )
+        return {"ranked_by": "peg_ratio", "ranked": ranked}
+
     def screen(self, metric: str = "revenue_growth_pct", descending: bool = True,
                limit: int | None = None) -> dict:
         """Rank all known tickers by one market metric.
